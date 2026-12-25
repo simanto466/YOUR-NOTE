@@ -8,7 +8,9 @@
 Everything runs **100% locally on your device** (Windows, macOS, Linux, iPadOS, Android). No accounts, no servers, no telemetry, and zero third-party network requests.
 
 ---
+## 🖥️ Application Preview
 
+![YourNote Application Interface](./assets/your-note-dashboard.png)
 ## Highlights
 
 - **Multi-Slot Envelope Encryption (`AES-256-GCM` + `PBKDF2-SHA256` 600,000 iterations)**:
