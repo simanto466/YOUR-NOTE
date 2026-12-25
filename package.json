@@ -1,0 +1,23 @@
+{
+  "name": "your-note",
+  "version": "2.1.0",
+  "description": "Zero-knowledge AES-256-GCM encrypted local notebook, sketch & media studio.",
+  "author": "Simanto",
+  "license": "MIT",
+  "homepage": "https://simanto466.github.io/YOUR-NOTE/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/simanto466/YOUR-NOTE.git"
+  },
+  "private": false,
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "stage": "node scripts/stage-dist.mjs",
+    "tauri": "tauri",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.0"
+  }
+}

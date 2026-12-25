@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta name="author" content="Simanto">
+  <meta name="theme-color" content="#f5f1e8">
+  <meta name="description" content="Your Note — Zero-knowledge encrypted local notebook, media & sketch studio by Simanto.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Your Note — Encrypted Private Notebook Studio</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="apple-touch-icon" href="./assets/icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body data-theme="light">
+  <div id="privacyShield" class="privacy-shield" hidden aria-hidden="true">
+    <div class="privacy-shield-card">
+      <div class="shield-emblem">⛨</div>
+      <strong data-i18n="privacyShieldTitle">Workspace Shielded</strong>
+      <p data-i18n="privacyShieldSub">Click anywhere or return to the window to continue writing.</p>
+    </div>
+  </div>
+
+  <header id="topBar" class="topbar">
+    <div class="brand-group">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+          <rect x="5" y="3.5" width="22" height="25" rx="4.5" stroke="currentColor" stroke-width="2"/>
+          <path d="M9.5 3.5V28.5" stroke="currentColor" stroke-width="1.8" stroke-opacity="0.45"/>
+          <path d="M13.5 11.5H22.5M13.5 16H22.5M13.5 20.5H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">Your Note</span>
+        <span class="brand-sub" data-i18n="brandSub">A quieter, fortress-grade place to think</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" id="securityBadgeBtn" class="pill-badge" title="AES-256-GCM · PBKDF2 600k">
+        <span class="badge-dot" aria-hidden="true"></span>
+        <span data-i18n="vaultBadge">AES-256-GCM · Local Vault</span>
+      </button>
+      <button type="button" id="installButton" class="ghost-btn" hidden data-i18n="installApp">Install App</button>
+      <button type="button" id="languageButton" class="ghost-btn" aria-label="Switch UI language">বাংলা</button>
+      <button type="button" id="themeButton" class="ghost-btn" aria-label="Switch paper theme">
+        <span id="themeGlyph" aria-hidden="true">◐</span>
+        <span id="themeLabel" class="hide-xs" data-i18n="themeLight">Paper Light</span>
+      </button>
+      <button type="button" id="lockButton" class="lock-btn" hidden title="Ctrl/Cmd+Shift+L">
+        <span aria-hidden="true">🔒</span>
+        <span data-i18n="lock">Lock</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="authScreen" class="auth-screen">
+    <section class="auth-card" aria-labelledby="authTitle">
+      <div class="auth-eyebrow" data-i18n="privateWorkspace">ZERO-KNOWLEDGE LOCAL VAULT</div>
+      <h1 id="authTitle" data-i18n="createPasswordTitle">Create your encrypted sanctuary.</h1>
+      <p id="authDescription" class="auth-desc" data-i18n="createPasswordDescription">
+        Choose a strong master password. Your notes are encrypted with AES-256-GCM inside this device and never touch any server.
+      </p>
+
+      <form id="authForm" class="auth-form" novalidate>
+        <div class="field-group">
+          <div class="field-label-row">
+            <label for="passwordInput" data-i18n="masterPassword">Master password</label>
+            <button type="button" id="generatePassphraseBtn" class="text-link-btn" data-i18n="generatePassphrase">Generate strong passphrase</button>
+          </div>
+          <div class="password-input-wrap">
+            <input id="passwordInput" type="password" autocomplete="new-password" required spellcheck="false" autocapitalize="off">
+            <button type="button" id="togglePasswordBtn" class="peek-btn" data-i18n="showPassword">Show</button>
+          </div>
+        </div>
+
+        <div id="entropyMeterWrap" class="entropy-wrap">
+          <div class="entropy-bar-track" aria-hidden="true">
+            <div id="entropyBar" class="entropy-bar-fill"></div>
+          </div>
+          <div class="entropy-meta">
+            <span id="entropyLabel" data-i18n="entropyWeak">Weak — add more length or variety</span>
+            <span id="entropyBits">0-bit entropy</span>
+          </div>
+        </div>
+
+        <div id="confirmPasswordGroup" class="field-group">
+          <label for="confirmPasswordInput" data-i18n="confirmPassword">Confirm master password</label>
+          <input id="confirmPasswordInput" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" data-i18n-placeholder="repeatPassword" placeholder="Type your master password again">
+        </div>
+
+        <p id="authMessage" class="form-error" role="alert" aria-live="polite"></p>
+
+        <div class="auth-btn-stack">
+          <button type="submit" id="authSubmitButton" class="primary-btn full-width">
+            <span id="authSubmitLabel" data-i18n="createVault">Create Encrypted Vault</span>
+            <span aria-hidden="true">→</span>
+          </button>
+
+          <button type="button" id="biometricUnlockBtn" class="secondary-btn full-width bio-unlock-btn" hidden>
+            <span aria-hidden="true">🔑</span>
+            <span data-i18n="unlockBiometric">Unlock with Touch ID / Passkey</span>
+          </button>
+        </div>
+
+        <div class="auth-restore-row">
+          <button type="button" id="authRestoreButton" class="text-link-btn" data-i18n="restoreFromLock">
+            Or restore an existing encrypted backup file
+          </button>
+        </div>
+
+        <div class="auth-footnotes">
+          <p data-i18n="passwordWarning">Zero-knowledge design: your password is never transmitted and cannot be reset. Store a copy safely.</p>
+          <p class="crypto-footnote" data-i18n="cryptoInfo">Envelope Encryption (DEK/KEK) · PBKDF2-SHA256 (600,000 iterations) · 1 KB length-padding</p>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <div id="workspace" class="workspace" hidden>
+    <div id="appShell" class="app-shell">
+
+      <aside id="sidebar" class="sidebar" aria-label="Notebooks and filters">
+        <button type="button" id="createNoteButton" class="primary-btn new-page-btn">
+          <span class="plus-glyph" aria-hidden="true">＋</span>
+          <span data-i18n="newNote">New Note</span>
+        </button>
+
+        <div class="sidebar-scroll">
+          <div class="nav-section">
+            <div class="nav-heading" data-i18n="workspace">LIBRARY</div>
+            <button type="button" class="nav-item active" data-filter="all">
+              <span class="nav-icon" aria-hidden="true">▤</span>
+              <span class="nav-label" data-i18n="allNotes">All Notes</span>
+              <span id="allCount" class="nav-count">0</span>
+            </button>
+            <button type="button" class="nav-item" data-filter="pinned">
+              <span class="nav-icon" aria-hidden="true">⌖</span>
+              <span class="nav-label" data-i18n="pinned">Pinned</span>
+              <span id="pinnedCount" class="nav-count">0</span>
+            </button>
+            <button type="button" class="nav-item" data-filter="favorites">
+              <span class="nav-icon" aria-hidden="true">★</span>
+              <span class="nav-label" data-i18n="favorites">Favorites</span>
+              <span id="favoriteCount" class="nav-count">0</span>
+            </button>
+            <button type="button" class="nav-item" data-filter="trash">
+              <span class="nav-icon" aria-hidden="true">🗑</span>
+              <span class="nav-label" data-i18n="trash">Trash</span>
+              <span id="trashCount" class="nav-count">0</span>
+            </button>
+          </div>
+
+          <div class="nav-section">
+            <div class="nav-heading-row">
+              <span class="nav-heading" data-i18n="notebooks">NOTEBOOKS</span>
+              <button type="button" id="addNotebookButton" class="icon-mini-btn" aria-label="Create notebook" title="New Notebook">＋</button>
+            </div>
+            <div id="notebookList" class="notebook-list" role="list"></div>
+          </div>
+
+          <div class="nav-section">
+            <div class="nav-heading" data-i18n="tags">TAGS</div>
+            <div id="tagFilterList" class="tag-chip-cloud"></div>
+          </div>
+
+          <div class="nav-section vault-tools-section">
+            <div class="nav-heading" data-i18n="vaultTools">VAULT &amp; SECURITY</div>
+            <button type="button" id="backupButton" class="tool-row-btn">
+              <span aria-hidden="true">⇩</span>
+              <span data-i18n="exportBackup">Export Encrypted Backup</span>
+            </button>
+            <button type="button" id="restoreButton" class="tool-row-btn">
+              <span aria-hidden="true">⇧</span>
+              <span data-i18n="restoreBackup">Restore Backup</span>
+            </button>
+            <button type="button" id="openSecurityButton" class="tool-row-btn">
+              <span aria-hidden="true">⛨</span>
+              <span data-i18n="securityCenter">Security Center</span>
+            </button>
+            <input id="restoreFileInput" type="file" accept=".json,application/json" hidden>
+            <p class="sidebar-footnote" data-i18n="localOnly">100% offline-capable · Zero telemetry · By Simanto.</p>
+          </div>
+        </div>
+      </aside>
+
+      <section id="libraryPane" class="library-pane" aria-label="Note library">
+        <div class="library-header">
+          <div>
+            <h2 id="sectionHeading" data-i18n="allNotes">All Notes</h2>
+            <span id="noteCountLabel" class="muted-meta">0 notes</span>
+          </div>
+          <div class="library-header-controls">
+            <div class="view-switcher" role="group" aria-label="Library layout">
+              <button type="button" id="gridViewButton" class="icon-btn active" title="Notebook card view">⊞</button>
+              <button type="button" id="listViewButton" class="icon-btn" title="Compact list view">☰</button>
+            </div>
+            <button type="button" id="mobileCreateButton" class="primary-btn compact-create-btn">＋</button>
+          </div>
+        </div>
+
+        <div class="search-sort-bar">
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="searchInput" type="search" dir="auto" data-i18n-placeholder="searchPlaceholder" placeholder="Search titles, text, or #tags… (⌘K / Ctrl+K)">
+            <button type="button" id="clearSearchButton" class="clear-search-btn" hidden aria-label="Clear search">✕</button>
+          </div>
+          <select id="sortSelect" class="sort-select" aria-label="Sort notes">
+            <option value="updated" data-i18n="recentlyUpdated">Recently edited</option>
+            <option value="created" data-i18n="recentlyCreated">Newest created</option>
+            <option value="title" data-i18n="titleAZ">Title A–Z</option>
+          </select>
+        </div>
+
+        <div id="listEmpty" class="empty-shelf" hidden>
+          <div class="empty-paper-illustration" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <strong id="listEmptyTitle" data-i18n="nothingHere">This space is quiet and empty</strong>
+          <p id="listEmptyDesc" data-i18n="createFirst">Open a fresh sheet of paper and capture your thoughts in any language.</p>
+          <button type="button" id="emptyCreateButton" class="secondary-btn" data-i18n="createFirstNote">Create a new note</button>
+          <button type="button" id="emptyTrashButton" class="danger-btn" hidden data-i18n="emptyTrashAction">Empty Trash Permanently</button>
+        </div>
+
+        <div id="noteList" class="note-shelf is-grid" role="list"></div>
+      </section>
+
+      <section id="editorPane" class="editor-pane" aria-label="Notebook page editor">
+        <div id="editorEmpty" class="editor-empty">
+          <div class="desk-emblem" aria-hidden="true">✒</div>
+          <h3 data-i18n="makeSpace">Select a notebook sheet, or start a fresh page.</h3>
+          <p data-i18n="selectOrCreate">Every keystroke, attachment, and sketch is padded and encrypted with AES-256-GCM before touching local storage.</p>
+          <button type="button" id="editorCreateButton" class="primary-btn" data-i18n="createNote">Open Fresh Page</button>
+        </div>
+
+        <div id="editorView" class="editor-studio" hidden>
+          <div class="studio-toolbar">
+            <div class="studio-toolbar-left">
+              <button type="button" id="backToNotesButton" class="ghost-btn mobile-back-btn">
+                <span aria-hidden="true">←</span>
+                <span data-i18n="backToNotes">Library</span>
+              </button>
+              <button type="button" id="focusModeButton" class="ghost-btn" title="Toggle distraction-free focus mode">
+                <span aria-hidden="true">⤢</span>
+                <span id="focusModeLabel" class="hide-sm" data-i18n="focusMode">Focus Mode</span>
+              </button>
+              <select id="noteNotebookSelect" class="studio-select" aria-label="Assign notebook"></select>
+              <select id="paperStyleSelect" class="studio-select" aria-label="Paper template">
+                <option value="ruled" data-i18n="paperRuled">Ruled Paper</option>
+                <option value="blank" data-i18n="paperBlank">Blank Paper</option>
+                <option value="dotted" data-i18n="paperDotted">Dot Grid</option>
+                <option value="grid" data-i18n="paperGrid">Squared Grid</option>
+              </select>
+            </div>
+
+            <div class="studio-toolbar-center">
+              <div class="color-swatch-picker" id="colorSwatchRow" role="group" aria-label="Notebook accent color">
+                <button type="button" class="swatch-dot" data-color="ivory" title="Ivory"></button>
+                <button type="button" class="swatch-dot" data-color="sage" title="Sage"></button>
+                <button type="button" class="swatch-dot" data-color="ocean" title="Ocean"></button>
+                <button type="button" class="swatch-dot" data-color="lavender" title="Lavender"></button>
+                <button type="button" class="swatch-dot" data-color="rose" title="Rose"></button>
+                <button type="button" class="swatch-dot" data-color="amber" title="Amber"></button>
+              </div>
+            </div>
+
+            <div class="studio-toolbar-right">
+              <input id="imageFileInput" type="file" accept="image/*,audio/*" multiple hidden>
+              <button type="button" id="historyButton" class="icon-btn" title="Version History Time-Machine" aria-label="Version History">↺</button>
+              <button type="button" id="pinNoteButton" class="icon-btn" aria-label="Pin note">⌖</button>
+              <button type="button" id="favoriteNoteButton" class="icon-btn" aria-label="Favorite note">★</button>
+              <button type="button" id="exportNoteButton" class="icon-btn" aria-label="Export Markdown">⤓</button>
+              <button type="button" id="restoreTrashNoteButton" class="secondary-btn compact-btn" hidden data-i18n="restoreNote">Restore Note</button>
+              <button type="button" id="deleteNoteButton" class="icon-btn danger-icon" aria-label="Delete note">🗑</button>
+            </div>
+          </div>
+
+          <div id="formatToolbar" class="format-ribbon" role="toolbar" aria-label="Text formatting and media tools">
+            <button type="button" id="fontCycleButton" class="ribbon-tool-btn" title="Switch font style (Sans / Serif / Mono)">Aa</button>
+            <span class="ribbon-sep" aria-hidden="true"></span>
+            <button type="button" class="fmt-btn" data-fmt="bold" title="Bold (⌘B / Ctrl+B)"><strong>B</strong></button>
+            <button type="button" class="fmt-btn" data-fmt="italic" title="Italic (⌘I / Ctrl+I)"><em>I</em></button>
+            <button type="button" class="fmt-btn" data-fmt="underline" title="Underline (⌘U / Ctrl+U)"><u>U</u></button>
+            <button type="button" class="fmt-btn" data-fmt="strike" title="Strikethrough"><s>S</s></button>
+            <button type="button" class="fmt-btn" data-fmt="highlight" title="Marker Highlight">🖍</button>
+            <span class="ribbon-sep" aria-hidden="true"></span>
+            <button type="button" class="fmt-btn" data-fmt="h1" title="Large Heading">H1</button>
+            <button type="button" class="fmt-btn" data-fmt="h2" title="Section Heading">H2</button>
+            <button type="button" class="fmt-btn" data-fmt="p" title="Normal Paragraph">¶</button>
+            <span class="ribbon-sep" aria-hidden="true"></span>
+            <button type="button" class="fmt-btn" data-fmt="task" title="Interactive Checklist">☑</button>
+            <button type="button" class="fmt-btn" data-fmt="bullet" title="Bullet List">•</button>
+            <button type="button" class="fmt-btn" data-fmt="number" title="Numbered List">1.</button>
+            <button type="button" class="fmt-btn" data-fmt="quote" title="Quote Block">❝</button>
+            <button type="button" class="fmt-btn" data-fmt="hr" title="Divider Line">―</button>
+            <button type="button" class="fmt-btn" data-fmt="date" title="Insert Date & Time">🕒</button>
+            <span class="ribbon-sep" aria-hidden="true"></span>
+            <button type="button" id="sketchToggleButton" class="ribbon-pill-btn" title="Toggle Freehand Ink Sketchpad">
+              <span aria-hidden="true">✎</span>
+              <span data-i18n="modeSketch">Ink Sketch</span>
+            </button>
+            <button type="button" id="attachImageBtn" class="ribbon-pill-btn" title="Attach encrypted image">
+              <span aria-hidden="true">🖼</span>
+              <span data-i18n="attachImage">Add Image</span>
+            </button>
+            <button type="button" id="recordAudioBtn" class="ribbon-pill-btn" title="Record encrypted voice memo">
+              <span id="recordAudioGlyph" aria-hidden="true">🎙</span>
+              <span id="recordAudioLabel" data-i18n="recordVoice">Voice Memo</span>
+            </button>
+          </div>
+
+          <div class="desk-scroll">
+            <article id="paperSheet" class="paper-sheet paper-ruled accent-ivory font-sans">
+              <div class="paper-binding" aria-hidden="true"></div>
+
+              <header class="paper-meta-bar">
+                <div id="saveStatusWrap" class="save-indicator">
+                  <span class="save-dot" aria-hidden="true"></span>
+                  <span id="saveStatus" data-i18n="savedLocally">Encrypted &amp; saved</span>
+                </div>
+                <div class="paper-stats">
+                  <span id="noteDateLabel"></span>
+                  <span aria-hidden="true">·</span>
+                  <span id="wordCountLabel">0 words</span>
+                  <span aria-hidden="true">·</span>
+                  <span id="charCountLabel">0 chars</span>
+                </div>
+              </header>
+
+              <input id="noteTitleInput" class="paper-title-input" type="text" dir="auto" maxlength="160" data-i18n-placeholder="titlePlaceholder" placeholder="Untitled page…">
+
+              <div class="paper-tags-row">
+                <span class="tag-glyph" aria-hidden="true">#</span>
+                <input id="noteTagsInput" class="paper-tags-input" type="text" dir="auto" data-i18n-placeholder="tagsPlaceholder" placeholder="Add tags separated by commas (e.g. ideas, বাংলা, journal)">
+              </div>
+
+              <!-- Encrypted Media Attachments Gallery (Images & Voice Memos) -->
+              <section id="attachmentsSection" class="attachments-section" hidden>
+                <div class="attachments-heading" data-i18n="attachmentsHeading">ENCRYPTED ATTACHMENTS (EXIF-STRIPPED · AES-256-GCM)</div>
+                <div id="attachmentsGrid" class="attachments-grid"></div>
+              </section>
+
+              <!-- Freehand Ink Canvas -->
+              <section id="sketchSection" class="sketch-section" hidden>
+                <div class="sketch-header">
+                  <span class="sketch-caption" data-i18n="sketchTitle">Freehand Ink &amp; Sketch Canvas (Encrypted Vector Strokes)</span>
+                  <div class="sketch-controls">
+                    <div class="sketch-tools" role="group">
+                      <button type="button" class="sketch-tool-btn active" data-sketch-tool="pen" data-i18n="toolPen">Pen</button>
+                      <button type="button" class="sketch-tool-btn" data-sketch-tool="highlighter" data-i18n="toolHighlighter">Highlighter</button>
+                      <button type="button" class="sketch-tool-btn" data-sketch-tool="eraser" data-i18n="toolEraser">Eraser</button>
+                    </div>
+                    <div class="sketch-colors" role="group" aria-label="Ink color">
+                      <button type="button" class="ink-dot active" data-ink="ink" title="Ink"></button>
+                      <button type="button" class="ink-dot" data-ink="cobalt" title="Cobalt"></button>
+                      <button type="button" class="ink-dot" data-ink="crimson" title="Crimson"></button>
+                      <button type="button" class="ink-dot" data-ink="emerald" title="Emerald"></button>
+                      <button type="button" class="ink-dot" data-ink="amber" title="Amber"></button>
+                    </div>
+                    <input id="sketchSizeInput" type="range" min="1.5" max="7" step="0.5" value="2.6" aria-label="Stroke width">
+                    <button type="button" id="sketchUndoBtn" class="mini-btn" data-i18n="undo">Undo</button>
+                    <button type="button" id="sketchRedoBtn" class="mini-btn" data-i18n="redo">Redo</button>
+                    <button type="button" id="sketchClearBtn" class="mini-btn danger-text" data-i18n="clearSketch">Clear Ink</button>
+                  </div>
+                </div>
+                <div class="sketch-canvas-wrap">
+                  <canvas id="sketchCanvas"></canvas>
+                </div>
+              </section>
+
+              <div id="bodySplitWrap" class="body-split-wrap">
+                <div id="noteBodyInput" class="paper-body-editor" contenteditable="true" role="textbox" aria-multiline="true" dir="auto" spellcheck="true" data-i18n-placeholder="bodyPlaceholder" data-placeholder="Write freely in any language… Select B or I to write in Bold or Italic, or paste images directly onto the page."></div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Image Lightbox Preview Dialog -->
+  <dialog id="imageLightboxDialog" class="modal-dialog modal-lightbox">
+    <div class="lightbox-wrap">
+      <div class="lightbox-bar">
+        <span id="lightboxCaption" class="muted-meta"></span>
+        <button type="button" id="closeLightboxBtn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <img id="lightboxImage" alt="Encrypted attachment preview">
+    </div>
+  </dialog>
+
+  <!-- Time-Machine Version History Dialog -->
+  <dialog id="historyDialog" class="modal-dialog modal-wide">
+    <div class="modal-card">
+      <div class="modal-top-row">
+        <div>
+          <h3 data-i18n="historyTitle">Time-Machine Version History</h3>
+          <p class="modal-desc" data-i18n="historySubtitle">Encrypted snapshots of this page. Restoring automatically saves your current draft first.</p>
+        </div>
+        <button type="button" id="closeHistoryBtn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="history-action-bar">
+        <button type="button" id="createSnapshotBtn" class="secondary-btn" data-i18n="saveSnapshotNow">Save Checkpoint Now</button>
+      </div>
+
+      <p id="historyEmptyMsg" class="muted-small" data-i18n="noSnapshotsYet" hidden>No earlier checkpoints for this page yet.</p>
+
+      <div id="historySplitBox" class="history-split">
+        <div id="historyList" class="history-list" role="list"></div>
+        <div class="history-preview-card">
+          <strong id="historyPreviewTitle" dir="auto"></strong>
+          <pre id="historyPreviewBody" class="history-preview-body" dir="auto"></pre>
+          <button type="button" id="restoreSnapshotBtn" class="primary-btn" hidden data-i18n="restoreSnapshot">Restore This Version</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Restore Encrypted Backup Dialog -->
+  <dialog id="restoreDialog" class="modal-dialog">
+    <form id="restoreDialogForm" class="modal-card" novalidate>
+      <h3 data-i18n="restoreTitle">Restore Encrypted Backup</h3>
+      <p class="modal-desc" data-i18n="restoreDescription">This replaces the current vault in this browser. Supports both v1 and v2 encrypted Your Note backups.</p>
+      <div class="field-group">
+        <label for="restorePasswordInput" data-i18n="backupPassword">Password used for this backup</label>
+        <input id="restorePasswordInput" type="password" autocomplete="current-password" required>
+      </div>
+      <p id="restoreMessage" class="form-error" role="alert"></p>
+      <div class="modal-actions">
+        <button type="button" id="cancelRestoreButton" class="ghost-btn" data-i18n="cancel">Cancel</button>
+        <button type="submit" id="confirmRestoreButton" class="primary-btn" data-i18n="restoreNow">Decrypt &amp; Restore</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Create Custom Notebook Dialog -->
+  <dialog id="notebookDialog" class="modal-dialog">
+    <form id="notebookDialogForm" class="modal-card" novalidate>
+      <h3 data-i18n="newNotebookTitle">New Notebook</h3>
+      <div class="field-group">
+        <label for="notebookNameInput" data-i18n="notebookNameLabel">Notebook title</label>
+        <input id="notebookNameInput" type="text" dir="auto" maxlength="42" required data-i18n-placeholder="notebookNamePlaceholder" placeholder="e.g. Research, Poetry, Finance...">
+      </div>
+      <div class="field-group">
+        <label data-i18n="notebookColorLabel">Cover color</label>
+        <div id="newNotebookSwatches" class="color-swatch-picker">
+          <button type="button" class="swatch-dot active" data-nb-color="ocean"></button>
+          <button type="button" class="swatch-dot" data-nb-color="sage"></button>
+          <button type="button" class="swatch-dot" data-nb-color="lavender"></button>
+          <button type="button" class="swatch-dot" data-nb-color="rose"></button>
+          <button type="button" class="swatch-dot" data-nb-color="amber"></button>
+          <button type="button" class="swatch-dot" data-nb-color="ivory"></button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="cancelNotebookBtn" class="ghost-btn" data-i18n="cancel">Cancel</button>
+        <button type="submit" class="primary-btn" data-i18n="createNotebookBtn">Create Notebook</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Security Center & Cryptographic Audit Dialog -->
+  <dialog id="securityDialog" class="modal-dialog modal-wide">
+    <div class="modal-card modal-scroll-card">
+      <div class="modal-top-row">
+        <div>
+          <h3 data-i18n="secTitle">Security Center &amp; Cryptographic Audit</h3>
+          <p class="modal-desc" data-i18n="secSubtitle">Inspect active defenses, configure biometric unlock, decoy vault protection, or rotate your encryption keys.</p>
+        </div>
+        <button type="button" id="closeSecurityBtn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-tile">
+          <span class="audit-key" data-i18n="secSpecCipher">Vault Cipher</span>
+          <strong>AES-256-GCM (AEAD)</strong>
+        </div>
+        <div class="audit-tile">
+          <span class="audit-key" data-i18n="secSpecKdf">Key Derivation</span>
+          <strong>PBKDF2-SHA256 · 600,000 iter</strong>
+        </div>
+        <div class="audit-tile">
+          <span class="audit-key" data-i18n="secSpecArch">Key Architecture</span>
+          <strong>Multi-Slot DEK/KEK + AAD</strong>
+        </div>
+        <div class="audit-tile">
+          <span class="audit-key" data-i18n="secSpecPad">Metadata Defense</span>
+          <strong>1,024-Byte Block Padding</strong>
+        </div>
+        <div class="audit-tile">
+          <span class="audit-key" data-i18n="secSpecNetwork">Network Surface</span>
+          <strong>0 Requests · Strict CSP</strong>
+        </div>
+      </div>
+
+      <div class="sec-settings-group">
+        <div class="setting-row">
+          <label for="autoLockSelect" data-i18n="secAutoLockLabel">Auto-lock after inactivity</label>
+          <select id="autoLockSelect" class="studio-select">
+            <option value="1" data-i18n="lock1m">1 minute</option>
+            <option value="5" selected data-i18n="lock5m">5 minutes (Recommended)</option>
+            <option value="15" data-i18n="lock15m">15 minutes</option>
+            <option value="30" data-i18n="lock30m">30 minutes</option>
+          </select>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="lockOnHideToggle">
+          <span data-i18n="secLockOnHide">Strict Stealth: Lock immediately when tab is minimized or hidden</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="blurOnUnfocusToggle">
+          <span data-i18n="secBlurOnUnfocus">Privacy Shield: Blur notes when switching windows</span>
+        </label>
+      </div>
+
+      <!-- Biometric / Hardware Key Unlock Section (Primary Vault Only) -->
+      <div id="biometricSection">
+        <hr class="sec-divider">
+        <div class="sec-block">
+          <h4 data-i18n="secBioTitle">Biometric &amp; Hardware Security Key (Touch ID / Windows Hello / YubiKey)</h4>
+          <p class="sec-subdesc" data-i18n="secBioDesc">Uses WebAuthn PRF hardware key wrapping so your encryption key is never stored unencrypted.</p>
+          <p id="biometricStatusText" class="bio-status-line"></p>
+          <div id="bioEnrollRow" class="inline-form-row">
+            <input id="bioConfirmPassInput" type="password" autocomplete="current-password" data-i18n-placeholder="secBioPassPlaceholder" placeholder="Confirm master password to enroll">
+            <button type="button" id="enableBiometricBtn" class="secondary-btn" data-i18n="secBioEnableBtn">Enable Touch ID / Passkey</button>
+          </div>
+          <button type="button" id="disableBiometricBtn" class="ghost-btn danger-text" hidden data-i18n="secBioDisableBtn">Remove Biometric Unlock</button>
+          <p id="biometricMessage" class="form-error" role="alert"></p>
+        </div>
+      </div>
+
+      <!-- Plausible Deniability Decoy Vault Section (Hidden when unlocked in Decoy Mode!) -->
+      <div id="decoyVaultSection">
+        <hr class="sec-divider">
+        <form id="decoyVaultForm" class="sec-form" novalidate>
+          <h4 data-i18n="secDecoyTitle">Plausible Deniability — Decoy / Duress Vault</h4>
+          <p class="sec-subdesc" data-i18n="secDecoyDesc">Set a separate Decoy Password. Entering it opens an isolated, innocent-looking vault while keeping your primary notes cryptographically hidden and undetectable.</p>
+          <div class="sec-form-grid">
+            <input id="decoyPrimaryPassInput" type="password" autocomplete="current-password" required data-i18n-placeholder="secDecoyPrimaryPass" placeholder="Confirm primary master password">
+            <input id="decoyNewPassInput" type="password" autocomplete="new-password" required data-i18n-placeholder="secDecoyNewPass" placeholder="Set decoy password (min 10 characters, must differ)">
+            <input id="decoyConfirmPassInput" type="password" autocomplete="new-password" required data-i18n-placeholder="secDecoyConfirmPass" placeholder="Confirm decoy password">
+          </div>
+          <p id="decoyMessage" class="form-error" role="alert"></p>
+          <button type="submit" id="saveDecoyBtn" class="secondary-btn" data-i18n="secDecoySaveBtn">Configure Decoy Vault</button>
+        </form>
+      </div>
+
+      <hr class="sec-divider">
+
+      <form id="changePasswordForm" class="sec-form" novalidate>
+        <h4 data-i18n="secRotateTitle">Rotate Master Password &amp; Re-Key Vault</h4>
+        <div class="sec-form-grid">
+          <input id="currentPassInput" type="password" autocomplete="current-password" required data-i18n-placeholder="secCurrentPass" placeholder="Current master password">
+          <input id="newPassInput" type="password" autocomplete="new-password" required data-i18n-placeholder="secNewPass" placeholder="New master password (min 10 characters)">
+          <input id="confirmNewPassInput" type="password" autocomplete="new-password" required data-i18n-placeholder="secConfirmPass" placeholder="Confirm new master password">
+        </div>
+        <p id="rotatePassMessage" class="form-error" role="alert"></p>
+        <button type="submit" id="rotatePassBtn" class="secondary-btn" data-i18n="secRotateBtn">Re-Encrypt Vault with New Key</button>
+      </form>
+
+      <hr class="sec-divider">
+
+      <div class="danger-zone">
+        <h4 data-i18n="secDangerTitle">Emergency Local Vault Shredder</h4>
+        <p data-i18n="secDangerDesc">Permanently destroys all encrypted records in this browser. Export a backup first if you ever want them back.</p>
+        <div class="danger-wipe-row">
+          <input id="wipeConfirmInput" type="text" placeholder="DELETE" autocomplete="off" spellcheck="false">
+          <button type="button" id="wipeVaultButton" class="danger-btn" data-i18n="secWipeBtn">Destroy Local Vault</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./i18n.js"></script>
+  <script src="./crypto.js"></script>
+  <script src="./markdown.js"></script>
+  <script src="./sketch.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
